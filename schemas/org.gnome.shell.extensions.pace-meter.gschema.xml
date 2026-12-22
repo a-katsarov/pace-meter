@@ -22,6 +22,16 @@
       <summary>Panel icon</summary>
       <description>Path to an image to use as the top bar icon. Empty uses the built-in icon.</description>
     </key>
+    <key name="server-usage" type="b">
+      <default>false</default>
+      <summary>Ask Anthropic's server</summary>
+      <description>When the status line has no fresh data (for example when Claude Code runs in an IDE), read the Claude Code login in each config folder and ask api.anthropic.com for the usage, at most every 15 minutes per account.</description>
+    </key>
+    <key name="setup-status-line" type="b">
+      <default>true</default>
+      <summary>Set up the Claude Code status line</summary>
+      <description>Add statusline-tap.sh to the statusLine command in settings.json of every tracked Claude Code config folder, keeping your own status line command after it.</description>
+    </key>
     <key name="accounts" type="a(sss)">
       <default>[('', '~/.claude', 'pro')]</default>
       <summary>Accounts</summary>

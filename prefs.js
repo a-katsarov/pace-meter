@@ -96,7 +96,7 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         const toast = text => window.add_toast(new Adw.Toast({title: text, timeout: 3}));
 
         this._addAccountsGroup(page, settings, window, toast);
-        this._addStatusLineGroup(page, window, toast);
+        this._addStatusLineGroup(page, settings, window, toast);
 
         const generalGroup = new Adw.PreferencesGroup({title: 'General'});
         page.add(generalGroup);
@@ -114,6 +114,14 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         });
         settings.bind('refresh-interval', refreshRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         generalGroup.add(refreshRow);
+
+        const serverRow = new Adw.SwitchRow({
+            title: "Ask Anthropic's Server",
+            subtitle: 'When the status line has no fresh data (e.g. Claude Code in an IDE), use the ' +
+                'Claude Code login on this computer to ask api.anthropic.com, at most every 15 minutes per account',
+        });
+        settings.bind('server-usage', serverRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        generalGroup.add(serverRow);
 
         const displayGroup = new Adw.PreferencesGroup({
             title: 'Panel Display',
@@ -206,21 +214,28 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
     }
 
     // How to hook statusline-tap.sh into Claude Code: the ready command to copy.
-    _addStatusLineGroup(page, window, toast) {
+    _addStatusLineGroup(page, settings, window, toast) {
         const script = GLib.build_filenamev([this.path, 'statusline-tap.sh']);
         const command = `bash ${normalizePath(script)}`;
 
         const group = new Adw.PreferencesGroup({
             title: 'Status Line',
-            description: 'Pace Meter gets the limits from the Claude Code status line. ' +
-                'In each config folder, set statusLine.command in settings.json to the command ' +
-                'below. If you already have a status line command, add it after this one: ' +
-                'it receives the same input and draws the status line as before.',
+            description: 'The quickest source: Claude Code passes the limits to its status line after every reply. ' +
+                'Pace Meter adds its script to statusLine in settings.json of each account by ' +
+                'itself; your own status line command stays after it and works as before. ' +
+                'Claude Code picks this up in new sessions.',
         });
         page.add(group);
 
+        const autoRow = new Adw.SwitchRow({
+            title: 'Set up automatically',
+            subtitle: 'Keep the script in the status line of every account. Turn off to manage settings.json yourself',
+        });
+        settings.bind('setup-status-line', autoRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(autoRow);
+
         const row = new Adw.ActionRow({
-            title: 'Status line command',
+            title: 'Command for manual setup',
             subtitle: command,
             subtitle_selectable: true,
             use_markup: false,

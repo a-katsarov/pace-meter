@@ -9,15 +9,18 @@ A GNOME Shell extension that shows your Claude Code usage limits in the top pane
 
 ![Pace Meter menu](screenshot.png)
 
-## Privacy
+## Where the data comes from
 
-Pace Meter only reads the limits that Claude Code itself passes to its [status line](https://code.claude.com/docs/en/statusline). It never reads your credentials and makes no network requests. All data stays in `~/.cache/pace-meter`.
+1. **The Claude Code status line.** After every reply, Claude Code passes your limits to its status line command. Pace Meter adds a small script there that saves them to `~/.cache/pace-meter`. No requests are made.
+2. **Anthropic's server**, only when the status line has nothing fresh, for example when you use Claude Code from an IDE, which does not run the status line. Pace Meter reads the login token Claude Code keeps in `.credentials.json` of the config folder and asks `api.anthropic.com` for your usage, at most once every 15 minutes per account. The token is sent only to `api.anthropic.com`. This is **off by default**: turn on **Ask Anthropic's Server** in the settings if you use Claude Code from an IDE.
+
+   Anthropic's terms restrict using a subscription login outside Claude Code and automated access to their services. Turning this on is your decision and at your own risk for your account.
 
 ## Requirements
 
 - GNOME Shell 46–49
-- Claude Code in a terminal, signed in with a Claude subscription (Claude Code includes the rate limits in the status line data for Pro, Max and Ultra subscribers)
-- `jq`
+- Claude Code, signed in with a Claude subscription (Pro, Max, Ultra or Team)
+- `jq`, for the status line script
 
 ## Installation
 
@@ -64,28 +67,11 @@ Also remove `statusline-tap.sh` from the `statusLine` command in your Claude Cod
 
 ## Setup
 
-### 1. Connect the status line
+Open the extension's settings and add each Claude Code config folder you use (`~/.claude` is there by default), with its plan. The plan only matters for the combined weekly view.
 
-In `settings.json` of each Claude Code config folder (`~/.claude/settings.json` by default), set the status line command to the script that comes with the extension:
+That is all. Pace Meter adds its script to the status line of every account by itself: it sets `statusLine` in that folder's `settings.json`. If you already have a status line command, it stays after the script and draws your status line as before. If the extension is removed, the status line keeps working without the script.
 
-```json
-"statusLine": {
-  "type": "command",
-  "command": "bash ~/.local/share/gnome-shell/extensions/pace-meter@a-katsarov.github.io/statusline-tap.sh"
-}
-```
-
-Already have a status line command? Put it after the script. It receives the same input and draws your status line as before:
-
-```json
-"command": "bash ~/.local/share/gnome-shell/extensions/pace-meter@a-katsarov.github.io/statusline-tap.sh bash ~/.claude/my-statusline.sh"
-```
-
-The settings window shows the exact command with a copy button.
-
-### 2. Add your accounts and plans
-
-Open the extension's settings. Add each Claude Code config folder you use and set its plan. The plan only matters for the combined weekly view.
+Data arrives after the first reply in a Claude Code session started after setup. To manage `settings.json` yourself instead, turn off **Set up automatically** in the settings; they also show the command to use.
 
 ## How the numbers are computed
 
@@ -104,8 +90,8 @@ Open the extension's settings. Add each Claude Code config folder you use and se
 
 ## Limitations
 
-- The data updates only when Claude Code refreshes its status line: when a session starts and after each reply. Usage from claude.ai, the desktop app or other computers shows up at the next refresh. Data older than 30 minutes is shown dimmed.
-- If you use Claude Code only through an IDE integration that does not run the status line command, no data arrives.
+- From the status line, data updates when Claude Code refreshes it: when a session starts and after each reply. From the server, at most every 15 minutes. Usage from claude.ai, the desktop app or other computers shows up at the next update. Data older than 30 minutes is shown dimmed.
+- The server address is not a documented public API and may change.
 - Plan weights are estimates based on published plan descriptions, not exact limits.
 
 ## Panel icon

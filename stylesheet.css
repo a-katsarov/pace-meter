@@ -71,14 +71,18 @@
     color: #a0a0a0;
 }
 
+/* max-width makes long messages wrap instead of widening the menu;
+   it matches the min-width of .claude-account-section */
 .claude-status-label {
     font-size: 11px;
     color: #f97316;
+    max-width: 240px;
 }
 
 .claude-updated-label {
     font-size: 11px;
     color: #a0a0a0;
+    max-width: 240px;
 }
 
 /* Last known data (from cache or after a failed refresh) is shown dimmed */
