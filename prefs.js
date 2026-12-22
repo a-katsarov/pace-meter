@@ -9,13 +9,13 @@ import GLib from 'gi://GLib';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-// Помощните функции за пътища, планове и live файлове повтарят тези в
-// extension.js. Нарочно не са в общ модул: extension.js трябва да няма
-// относителни импорти, за да се презарежда от Looking Glass.
+// The helpers for paths, plans and live files repeat those in extension.js.
+// They are deliberately not in a shared module: extension.js must have no
+// relative imports so it can be reloaded from Looking Glass.
 const HOME = GLib.get_home_dir();
 const LIVE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'pace-meter', 'live']);
 
-// Същият списък е в extension.js (седмичен лимит спрямо Pro).
+// The same list is in extension.js (weekly limit relative to Pro).
 const PLANS = [
     {id: 'pro', label: 'Pro', weight: 1},
     {id: 'max', label: 'Max', weight: 5},
@@ -55,7 +55,7 @@ function formatDateTime(d) {
     return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// Само за подзаглавието в настройките: стигат ли данни от status line.
+// Only for the subtitle in the settings: is status line data arriving.
 function describeData(path) {
     const dir = expandPath(path);
     const file = Gio.File.new_for_path(
@@ -84,7 +84,7 @@ function setAccounts(settings, accounts) {
 export default class PaceMeterPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        // Пазим обекта жив, докато прозорецът е отворен (сигналите са на него).
+        // Keep the object alive while the window is open (the signals are on it).
         window._settings = settings;
 
         const page = new Adw.PreferencesPage({
@@ -143,7 +143,7 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         displayGroup.add(this._createIconRow(settings, window));
     }
 
-    // Собствена иконка за панела. Без избор е вграденият уред.
+    // Custom panel icon. Without a choice, the built-in icon is used.
     _createIconRow(settings, window) {
         const row = new Adw.ActionRow({
             title: 'Panel Icon',
@@ -205,7 +205,7 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         return row;
     }
 
-    // Как да се включи statusline-tap.sh в Claude Code: готовата команда за копиране.
+    // How to hook statusline-tap.sh into Claude Code: the ready command to copy.
     _addStatusLineGroup(page, window, toast) {
         const script = GLib.build_filenamev([this.path, 'statusline-tap.sh']);
         const command = `bash ${normalizePath(script)}`;
@@ -249,7 +249,7 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         });
         page.add(group);
 
-        // Връща грешка като текст или null, ако пътят става.
+        // Returns an error message, or null if the path is fine.
         const validate = (path, ignoreIndex) => {
             if (path === '')
                 return 'Enter a folder path';

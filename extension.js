@@ -15,44 +15,44 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-// Файлът нарочно не ползва GObject.registerClass и относителни импорти:
-// така модулът може да се зареди наново от Looking Glass (import с ?r=…)
-// без изход от сесията. Повторна регистрация на GType пада с
-// „Type name … is already registered“.
+// This file deliberately avoids GObject.registerClass and relative imports,
+// so the module can be reloaded from Looking Glass (import with ?r=…)
+// without logging out. Registering a GType twice fails with
+// "Type name … is already registered".
 
-// Единственият източник на данни е statusline-tap.sh: Claude Code подава лимитите
-// на statusline командата, скриптът ги записва в LIVE_DIR, а разширението следи
-// папката. Разширението не чете credentials и не прави мрежови заявки.
-// Пътят е същият като в statusline-tap.sh.
+// The only data source is statusline-tap.sh: Claude Code passes the limits to
+// its status line command, the script writes them to LIVE_DIR, and the
+// extension watches that folder. The extension reads no credentials and makes
+// no network requests. The path is the same as in statusline-tap.sh.
 const DATA_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'pace-meter']);
 const LIVE_DIR = GLib.build_filenamev([DATA_DIR, 'live']);
 const STATE_DIR = GLib.build_filenamev([DATA_DIR, 'state']);
-const STALE_AFTER_MS = 30 * 60 * 1000;      // по-стари данни се показват посивени
-const PANEL_BAR_WIDTH = 40; // = width на .claude-panel-progress-bg в stylesheet.css
-// Маркерът „сега“ е по-висок от лентата и стърчи над и под нея.
-// Отместването нагоре се задава тук, не с отрицателен margin в CSS:
-// Clutter прелива от него (y = 2^32) и менюто изобщо не се рисува.
+const STALE_AFTER_MS = 30 * 60 * 1000;      // older data is shown dimmed
+const PANEL_BAR_WIDTH = 40; // = width of .claude-panel-progress-bg in stylesheet.css
+// The "now" marker is taller than the bar and sticks out above and below it.
+// The upward offset is set here, not with a negative margin in CSS: Clutter
+// overflows on that (y = 2^32) and the menu is not drawn at all.
 const PANEL_MARKER = {width: 2, offsetY: -1}; // = .claude-panel-progress-marker (6px)
 const MENU_MARKER = {width: 2, offsetY: -2};  // = .claude-progress-marker (12px)
 const USAGE_CLASSES = ['usage-low', 'usage-medium', 'usage-high', 'usage-critical'];
 const PACE_CLASSES = ['claude-pace-over', 'claude-pace-under', 'claude-pace-even'];
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const PACE_TOLERANCE = 1; // разлика под 1 процентен пункт = „on pace“
-const CATCH_UP_STEP_MS = 5 * 60 * 1000; // точност на „Idle … → on pace“
+const PACE_TOLERANCE = 1; // a gap under 1 percentage point = "on pace"
+const CATCH_UP_STEP_MS = 5 * 60 * 1000; // precision of "Idle … → on pace"
 const FIVE_HOUR_MS = 5 * 60 * 60 * 1000;
-const FORECAST_MIN_ELAPSED_MS = 10 * 60 * 1000; // по-рано темпото е твърде шумно
-// Темпото на 5-часовия лимит: от последното показание и предишно, което е
-// поне 5 и най-много 30 мин по-старо. Statusline се обновява при всеки отговор;
-// историята пази най-много по едно показание на минута.
+const FORECAST_MIN_ELAPSED_MS = 10 * 60 * 1000; // before that the pace is too noisy
+// The 5-hour pace comes from the latest reading and an earlier one that is
+// at least 5 and at most 30 minutes older. The status line updates after every
+// reply; the history keeps at most one reading per minute.
 const RECENT_MIN_MS = 5 * 60 * 1000;
 const RECENT_MAX_MS = 30 * 60 * 1000;
 const HISTORY_STEP_MS = 60 * 1000;
 const HISTORY_MAX = 40;
 
-// Плановете и седмичният им лимит спрямо Pro (тегло при сумиране на акаунтите),
-// по claude.com/pricing (декември 2026): Max = 5x, Ultra = 10x седмично.
-// Team: Standard seat е „more usage than Pro“ без множител, Premium = 5x Standard;
-// смятаме ги като Pro и Max. Същият списък е в prefs.js.
+// Plans and their weekly limit relative to Pro (the weight when combining
+// accounts), per claude.com/pricing (December 2026): Max = 5x, Ultra = 10x weekly.
+// Team: a Standard seat is "more usage than Pro" with no multiple, Premium is
+// 5x Standard; we count them as Pro and Max. The same list is in prefs.js.
 const PLANS = {
     'pro': {label: 'Pro', weight: 1},
     'max': {label: 'Max', weight: 5},
@@ -65,7 +65,7 @@ function planOf(id) {
     return PLANS[id] ?? PLANS.pro;
 }
 
-// „Ultra · 10x“, „Max · 5x“, „Pro“
+// "Ultra · 10x", "Max · 5x", "Pro"
 function planLabel({label, weight}) {
     return weight > 1 ? `${label} · ${weight}x` : label;
 }
@@ -83,13 +83,13 @@ function folderName(path) {
     return base.replace(/^\.+/, '') || base;
 }
 
-// Името на live файла за папката. Същото правило е в statusline-tap.sh.
+// Name of the live file for a config folder. statusline-tap.sh uses the same rule.
 function dataFileName(dir) {
     return `${dir.replace(/[^\w.-]+/g, '_')}.json`;
 }
 
-// Каква част от седмичния прозорец е изминала (0..1). Прозорецът свършва
-// в resets_at и е дълъг 7 дни. Без час на нулиране → null.
+// Elapsed share of the weekly window (0..1). The window ends at resets_at and
+// is 7 days long. No reset time → null.
 function weekElapsed(window, now) {
     if (!window?.resets_at)
         return null;
@@ -104,9 +104,9 @@ function weekDayText(elapsed) {
     return `Now: day ${day} of 7 (${Math.round(elapsed * 100)}%)`;
 }
 
-// shares: [{weight, usage (0..100), resetsAt (ms)}]. Претеглено потребление и
-// изминало време (в %) в момента t, ако от сега нататък няма потребление.
-// След нулиране акаунтът почва нова седмица от 0%.
+// shares: [{weight, usage (0..100), resetsAt (ms)}]. Weighted usage and elapsed
+// time (in %) at time t, assuming no usage from now on. After a reset an
+// account starts a new week at 0%.
 function paceAt(shares, t) {
     let total = 0, usage = 0, elapsed = 0;
     for (const share of shares) {
@@ -123,8 +123,8 @@ function paceAt(shares, t) {
     return {usage: usage / total, elapsed: elapsed / total};
 }
 
-// След колко ms бездействие изминалото време догонва потреблението.
-// null, ако не избързваме. Най-късно след седмица всичко се е нулирало.
+// How many ms of idling until elapsed time catches up with usage.
+// null when not ahead of pace. After a week at most, everything has reset.
 function catchUpMs(shares, now) {
     const current = paceAt(shares, now);
     if (current.usage - current.elapsed < PACE_TOLERANCE)
@@ -149,9 +149,9 @@ function formatDuration(ms) {
     return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
 }
 
-// Последното показание и предишното за темпото: [{t, usage, resetsAt}] (ms, %).
-// Предишното е поне RECENT_MIN_MS и най-много RECENT_MAX_MS по-старо, от същия
-// прозорец. null, ако няма такова.
+// The latest reading and an earlier one for the pace: [{t, usage, resetsAt}] (ms, %).
+// The earlier one is at least RECENT_MIN_MS and at most RECENT_MAX_MS older,
+// from the same window. null if there is none.
 function recentPair(history, resetsAt) {
     const same = (history ?? []).filter(h => Math.abs(h.resetsAt - resetsAt) < 60000);
     const last = same[same.length - 1];
@@ -177,10 +177,10 @@ function limitForecast(limitAt, resetsAt, atReset, basis, now) {
     return {text: `At this pace (${basis}): ~${Math.round(atReset)}% by reset`, warning: false};
 }
 
-// Прогноза за 5-часовия лимит. Темпото е от разхода между последните две
-// показания (~15 мин, виж recentPair), за да личи сегашната скорост. Докато
-// няма две показания: средното темпо от началото на прозореца (resets_at − 5 ч).
-// {text, warning} или null, ако няма какво да се прогнозира.
+// Forecast for the 5-hour limit. The pace is the usage between two recent
+// readings (5–30 minutes apart, see recentPair), so it reflects the current
+// speed. Until there are two such readings: the average pace since the window
+// started (resets_at − 5 h). {text, warning}, or null if there is nothing to forecast.
 function fiveHourForecast(window, now, history) {
     const resetsAt = window?.resets_at ? Date.parse(window.resets_at) : NaN;
     const usage = percentOf(window);
@@ -226,7 +226,7 @@ function clampPercent(value) {
     return Math.min(100, Math.max(0, value));
 }
 
-// Процентът на един прозорец (statusline дава дробни стойности, напр. 23.5).
+// The percentage of one window (the status line gives fractions, e.g. 23.5).
 function percentOf(window) {
     return window?.utilization ?? 0;
 }
@@ -247,7 +247,7 @@ function formatTime(date) {
     return `${h}:${m}`;
 }
 
-// Statusline дава {used_percentage, resets_at в секунди}.
+// The status line gives {used_percentage, resets_at in seconds}.
 function fromStatusline(window) {
     if (!window)
         return null;
@@ -257,7 +257,7 @@ function fromStatusline(window) {
     return {utilization: window.used_percentage ?? 0, resets_at: resetsAt};
 }
 
-// Минал час на нулиране: лимитът е изчистен, дори да нямаме нови данни.
+// Reset time has passed: the limit is cleared, even without new data.
 function currentWindow(window, now) {
     if (window?.resets_at && Date.parse(window.resets_at) <= now)
         return {utilization: 0, resets_at: null};
@@ -272,7 +272,7 @@ function formatDateTime(d) {
     return `${day}.${mon} ${formatTime(d)}`;
 }
 
-// Един лимит в менюто: заглавие, процент, лента и час на нулиране.
+// One limit in the menu: title, percentage, bar and reset time.
 class UsageMeter {
     constructor(title) {
         this.actor = new St.BoxLayout({
@@ -300,14 +300,14 @@ class UsageMeter {
         });
         this._bar = new St.Widget({style_class: 'claude-progress-bar usage-low'});
         this._bg.add_child(this._bar);
-        // Деления между дните на седмицата: 6 линии на всяка 1/7 от прозореца.
+        // Day marks on the week: 6 lines, one at every 1/7 of the window.
         this._dayTicks = [];
         for (let day = 1; day < 7; day++) {
             const tick = new St.Widget({style_class: 'claude-progress-tick', visible: false});
             this._bg.add_child(tick);
             this._dayTicks.push(tick);
         }
-        // Чертичка „сега“: докъде е стигнала седмицата. Над лентата, за да се вижда.
+        // "Now" marker: how far the week has got. Above the bar so it stays visible.
         this._marker = new St.Widget({style_class: 'claude-progress-marker', visible: false});
         this._bg.add_child(this._marker);
         this._bg.connect('notify::allocation', () => this._syncBar());
@@ -324,7 +324,7 @@ class UsageMeter {
         this._paceRow.add_child(this._pace);
         this.actor.add_child(this._paceRow);
 
-        // Допълнителен ред: „Idle … → on pace“ или прогноза за 5-часовия лимит.
+        // Extra line: "Idle … → on pace" or the 5-hour limit forecast.
         this._note = new St.Label({style_class: 'claude-note-label', visible: false});
         this.actor.add_child(this._note);
 
@@ -332,8 +332,8 @@ class UsageMeter {
         this.actor.add_child(this._reset);
     }
 
-    // elapsed: изминалата част от седмицата 0..1 или null (без маркер, деления и темпо).
-    // note: допълнителен ред под лентата или null; noteWarning го оцветява.
+    // elapsed: elapsed share of the week 0..1, or null (no marker, day marks or pace).
+    // note: extra line under the bar, or null; noteWarning colours it.
     update(window, {elapsed = null, nowText = '', note = null, noteWarning = false} = {}) {
         this._usage = percentOf(window);
         this._elapsed = elapsed;
@@ -352,8 +352,8 @@ class UsageMeter {
         this._syncBar();
     }
 
-    // Потребление спрямо равномерно разпределение: при 38% изминала седмица
-    // и 43% потребление избързваме с 5 процентни пункта.
+    // Usage against an even spread: with 38% of the week gone and 43% used,
+    // we are 5 percentage points ahead.
     _updatePace(nowText) {
         this._paceRow.visible = this._elapsed !== null;
         if (this._elapsed === null)
@@ -393,7 +393,7 @@ class UsageMeter {
     }
 }
 
-// Маркерът стои центриран върху позицията, но не излиза от лентата.
+// The marker is centred on its position but stays within the bar.
 function placeMarker(marker, elapsed, bgWidth, {width, offsetY}) {
     marker.visible = elapsed !== null;
     if (elapsed === null)
@@ -402,8 +402,8 @@ function placeMarker(marker, elapsed, bgWidth, {width, offsetY}) {
     marker.set_position(Math.min(bgWidth - width, Math.max(0, x)), offsetY);
 }
 
-// Сумарно седмично потребление на всички акаунти, претеглено с размера на плана.
-// Изминалото време също се претегля: акаунтите се нулират в различни моменти.
+// Combined weekly usage of all accounts, weighted by plan size. Elapsed time
+// is weighted too: the accounts reset at different times.
 class CombinedSection {
     constructor() {
         this.menuItem = new PopupMenu.PopupBaseMenuItem({
@@ -437,7 +437,7 @@ class CombinedSection {
         this.menuItem.add_child(box);
     }
 
-    // shares: [{name, weight, usage, resetsAt}]. Връща false, ако няма какво да се сумира.
+    // shares: [{name, weight, usage, resetsAt}]. Returns false if there is nothing to combine.
     update(shares, now) {
         if (shares.length < 2)
             return false;
@@ -453,13 +453,13 @@ class CombinedSection {
     }
 }
 
-// Един акаунт = една папка на Claude Code (CLAUDE_CONFIG_DIR).
-// Притежава своята група в панела и своя раздел в менюто.
+// One account = one Claude Code config folder (CLAUDE_CONFIG_DIR).
+// It owns its group in the panel and its section in the menu.
 //
-// Данните са в live файла, който statusline-tap.sh записва при всяко
-// обновяване на statusline в Claude Code. Файлът остава на диска, така че след
-// заключване на екрана (GNOME изключва разширението) последните данни са налице.
-// Историята на 5-часовия лимит (за темпото) се пази отделно в STATE_DIR.
+// The data is in the live file that statusline-tap.sh writes on every status
+// line update in Claude Code. The file stays on disk, so after a screen lock
+// (GNOME disables the extension) the latest data is still there.
+// The 5-hour history (for the pace) is kept separately in STATE_DIR.
 class Account {
     constructor(config, onChange) {
         this._config = config;
@@ -470,11 +470,11 @@ class Account {
         this._statePath = GLib.build_filenamev([STATE_DIR, dataFileName(this._dir)]);
         this._cancellable = new Gio.Cancellable();
         this._reading = false;
-        this._loaded = false;    // live файлът е прочетен поне веднъж
+        this._loaded = false;    // the live file has been read at least once
 
-        this._usage = null;      // {five_hour, seven_day} или null
-        this._updatedAt = 0;     // кога statusline е записал данните (ms)
-        this._history = [];      // показанията на 5-часовия лимит: [{t, usage, resetsAt}], за темпото
+        this._usage = null;      // {five_hour, seven_day} or null
+        this._updatedAt = 0;     // when the status line wrote the data (ms)
+        this._history = [];      // 5-hour readings for the pace: [{t, usage, resetsAt}]
 
         this._buildPanel();
         this._buildMenuItem();
@@ -571,14 +571,14 @@ class Account {
         this._label.set_style(mode === 'both' ? 'margin-left: 6px;' : 'margin-left: 0;');
     }
 
-    // Рисува панела и менюто от състоянието: данни (свежи или стари) или липсата им.
+    // Draws the panel and the menu from the state: data (fresh or stale) or the lack of it.
     _render() {
         const usage = this._usage;
         const now = Date.now();
 
-        // Плановете без 5-часов лимит (напр. Ultra) нямат five_hour.
-        // Тогава остава само седмичната линия, в панела и в менюто.
-        // Без никакви данни също показваме една линия, не две празни.
+        // Plans without a 5-hour limit (e.g. Ultra) have no five_hour.
+        // Then only the weekly line is left, in the panel and in the menu.
+        // Without any data we also show one line, not two empty ones.
         const windows = [
             {window: currentWindow(usage?.five_hour, now), meter: this._fiveHourMeter, panelBar: this._fiveHourPanelBar, weekly: false},
             {window: currentWindow(usage?.seven_day, now), meter: this._sevenDayMeter, panelBar: this._sevenDayPanelBar, weekly: true},
@@ -647,9 +647,9 @@ class Account {
         this._onChange?.();
     }
 
-    // Седмичният дял за сумата: {name, weight, usage, resetsAt} или null.
-    // Без час на нулиране (нулиран прозорец без нови данни) приемаме,
-    // че новата седмица почва сега.
+    // This account's weekly share for the combined view: {name, weight, usage, resetsAt}
+    // or null. Without a reset time (a reset window with no new data yet) we
+    // assume the new week starts now.
     weeklyShare(now) {
         if (!this._usage)
             return null;
@@ -681,8 +681,8 @@ class Account {
     _saveState() {
         const json = JSON.stringify({path: this._dir, fiveHourHistory: this._history});
         GLib.mkdir_with_parents(STATE_DIR, 0o700);
-        // Без cancellable: записът трябва да завърши, дори разширението
-        // да се изключи веднага след това (заключване на екрана).
+        // No cancellable: the write must finish even if the extension is
+        // disabled right after it (screen lock).
         Gio.File.new_for_path(this._statePath).replace_contents_bytes_async(
             new GLib.Bytes(new TextEncoder().encode(json)),
             null,
@@ -698,8 +698,8 @@ class Account {
             });
     }
 
-    // statusline-tap.sh записва временен файл и го преименува върху live файла.
-    // Следим папката, за да хванем и първото създаване на файла.
+    // statusline-tap.sh writes a temporary file and renames it over the live file.
+    // We watch the folder to also catch the file being created for the first time.
     _watchLive() {
         const liveName = GLib.path_get_basename(this._livePath);
         try {
@@ -725,8 +725,8 @@ class Account {
         });
     }
 
-    // Чете live файла наново и рисува. Таймерът я вика и за да се обновят
-    // изчисленията, които зависят от часа (темпо, прогнози, минало нулиране).
+    // Re-reads the live file and redraws. The timer also calls it to update
+    // everything that depends on the time (pace, forecasts, a passed reset).
     refresh() {
         if (this._reading || this._destroyed)
             return;
@@ -737,7 +737,7 @@ class Account {
         });
     }
 
-    // Чете live файла и приема данните, ако са по-нови от текущите.
+    // Reads the live file and takes the data if it is newer than what we have.
     _readLive(done) {
         Gio.File.new_for_path(this._livePath).load_contents_async(this._cancellable, (source, result) => {
             if (this._destroyed)
@@ -764,9 +764,9 @@ class Account {
         });
     }
 
-    // Добавя текущото показание на 5-часовия лимит към историята. Пази само
-    // показания от същия прозорец и от последните 5 часа, по едно на минута:
-    // ново показание по-близо от минута до предпоследното заменя последното.
+    // Adds the current 5-hour reading to the history. Keeps only readings from
+    // the same window and the last 5 hours, one per minute: a reading less than
+    // a minute after the second-to-last one replaces the last one.
     _record() {
         const window = this._usage?.five_hour;
         const resetsAt = window?.resets_at ? Date.parse(window.resets_at) : NaN;
@@ -923,8 +923,9 @@ class UsageIndicator {
         this._icon.visible = this._settings.get_boolean('show-icon');
     }
 
-    // Собствена иконка, избрана от потребителя (напр. логото на услугата, която
-    // мери). Разширението не разпространява чужди лога; без избор е уредът.
+    // A custom icon chosen by the user (e.g. the logo of the service it
+    // measures). The extension ships no third-party logos; without a choice
+    // it uses the built-in icon.
     _updateIcon() {
         const custom = expandPath(this._settings.get_string('panel-icon').trim());
         const path = custom && GLib.file_test(custom, GLib.FileTest.IS_REGULAR)
