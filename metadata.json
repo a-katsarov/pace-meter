@@ -5,5 +5,5 @@
   "settings-schema": "org.gnome.shell.extensions.pace-meter",
   "shell-version": ["46", "47", "48", "49"],
   "url": "https://github.com/a-katsarov/pace-meter",
-  "version": 1
+  "version": 2
 }
