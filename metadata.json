@@ -1,0 +1,9 @@
+{
+  "name": "Pace Meter for Claude Code",
+  "description": "Shows your Claude Code 5-hour and weekly usage limits in the top panel, and whether you are using them faster than time passes: weekly pace with day marks, when you are back on pace if you stop, and when you will hit the 5-hour limit at your current pace. Supports several accounts, with a combined weekly view.\n\nIt reads the limits that Claude Code passes to its status line. It never reads your credentials and makes no network requests.\n\nNot affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.",
+  "uuid": "pace-meter@a-katsarov.github.io",
+  "settings-schema": "org.gnome.shell.extensions.pace-meter",
+  "shell-version": ["46", "47", "48", "49"],
+  "url": "https://github.com/a-katsarov/pace-meter",
+  "version": 1
+}

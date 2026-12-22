@@ -1,0 +1,218 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Baptiste-Pasquier (original "Claude Code Usage" extension, MIT)
+ * SPDX-FileCopyrightText: 2026 Anton Katsarov <anton@katsarov.org>
+ */
+
+/* Panel button styles */
+/* Gap to the bars comes only from the theme's .panel-status-menu-box spacing (4px) */
+.claude-icon {
+    margin-right: 0;
+}
+
+.claude-usage-label {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* One group (bars + text) per account in the panel */
+.claude-panel-accounts {
+    spacing: 6px;
+}
+
+/* Panel dual bars */
+.claude-panel-bars-box {
+    spacing: 2px;
+}
+
+/* width must match PANEL_BAR_WIDTH in extension.js */
+.claude-panel-progress-bg {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    height: 4px;
+    width: 40px;
+}
+
+.claude-panel-progress-bar {
+    height: 4px;
+    border-radius: 2px;
+    transition: width 300ms ease-out;
+    background-color: #ffffff;
+}
+
+/* "Now" marker on the weekly panel bar; width must match PANEL_MARKER in extension.js.
+   Taller than the bar so it shows over both the fill and the track. extension.js
+   moves it up 1px: never use a negative margin here, Clutter overflows on it
+   and the whole menu stops rendering. */
+.claude-panel-progress-marker {
+    width: 2px;
+    height: 6px;
+    border-radius: 1px;
+    background-color: #60a5fa;
+}
+
+.claude-stale .claude-panel-progress-marker {
+    background-color: rgba(96, 165, 250, 0.5);
+}
+
+/* Account section in the menu */
+.claude-account-section {
+    spacing: 8px;
+    min-width: 240px;
+}
+
+.claude-account-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.claude-account-plan {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+.claude-status-label {
+    font-size: 11px;
+    color: #f97316;
+}
+
+.claude-updated-label {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+/* Last known data (from cache or after a failed refresh) is shown dimmed */
+.claude-stale .claude-usage-label {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.claude-stale .claude-panel-progress-bar {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Usage section styles */
+.claude-usage-section {
+    padding: 4px 0;
+    spacing: 6px;
+    min-width: 220px;
+}
+
+.claude-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e0e0e0;
+}
+
+.claude-percent-label {
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+/* Progress bar styles */
+.claude-progress-bg {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    height: 8px;
+    margin: 4px 0;
+}
+
+.claude-progress-bar {
+    height: 8px;
+    border-radius: 4px;
+    transition: width 300ms ease-out;
+}
+
+.claude-progress-bar.usage-low {
+    background-color: #22c55e;
+}
+
+.claude-progress-bar.usage-medium {
+    background-color: #eab308;
+}
+
+.claude-progress-bar.usage-high {
+    background-color: #f97316;
+}
+
+.claude-progress-bar.usage-critical {
+    background-color: #ef4444;
+}
+
+/* "Now" marker on the weekly bar; width must match MENU_MARKER in extension.js,
+   which moves it up 2px (no negative margin, see above) */
+.claude-progress-marker {
+    width: 2px;
+    height: 12px;
+    border-radius: 1px;
+    background-color: #ffffff;
+}
+
+/* Day boundaries on the weekly bar: a thin dark cut through fill and track */
+.claude-progress-tick {
+    width: 1px;
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+/* Extra line under a bar: "Idle 8h 25m → on pace at 21:30" on the weekly bar,
+   "At this pace: ..." forecast on the 5-hour bar */
+.claude-note-label {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+/* 5-hour limit will be hit before the window resets */
+.claude-note-label.claude-note-warning {
+    color: #f97316;
+}
+
+/* Usage vs. elapsed share of the week */
+.claude-pace-label {
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.claude-pace-over {
+    color: #f97316;
+}
+
+.claude-pace-under {
+    color: #22c55e;
+}
+
+.claude-pace-even {
+    color: #a0a0a0;
+}
+
+/* Reset label styles */
+.claude-reset-label {
+    font-size: 11px;
+    color: #a0a0a0;
+}
+
+/* Bottom bar buttons */
+.claude-settings-btn {
+    color: #e0e0e0;
+    font-size: 12px;
+    padding: 2px 0;
+    background: none;
+    border: none;
+}
+
+.claude-settings-btn:hover {
+    color: #ffffff;
+}
+
+.claude-refresh-btn {
+    color: #a0a0a0;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: none;
+    border: none;
+}
+
+.claude-refresh-btn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
+}

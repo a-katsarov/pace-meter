@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- SPDX-FileCopyrightText: 2026 Anton Katsarov <anton@katsarov.org> -->
+  <path fill="#bebebe" d="M1.94 13.00A7 7 0 1 1 14.06 13.00L12.50 12.10A5.2 5.2 0 1 0 3.50 12.10Z"/>
+  <path fill="#bebebe" d="M8.69 9.90L10.50 5.17L7.31 9.10Z"/>
+  <circle fill="#bebebe" cx="8" cy="9.5" r="1.6"/>
+</svg>

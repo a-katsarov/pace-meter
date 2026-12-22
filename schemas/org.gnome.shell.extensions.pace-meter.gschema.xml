@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<schemalist gettext-domain="pace-meter">
+  <schema id="org.gnome.shell.extensions.pace-meter" path="/org/gnome/shell/extensions/pace-meter/">
+    <key name="refresh-interval" type="i">
+      <default>60</default>
+      <summary>Refresh interval</summary>
+      <description>How often to re-read the status line data and update time-based estimates, in seconds. New data is picked up immediately anyway.</description>
+    </key>
+    <key name="display-mode" type="s">
+      <default>'both'</default>
+      <summary>Display mode</summary>
+      <description>How to display usage in the panel: 'text' for percentage text, 'bar' for progress bars, or 'both'</description>
+    </key>
+    <key name="show-icon" type="b">
+      <default>true</default>
+      <summary>Show icon</summary>
+      <description>Whether to show the icon in the top bar</description>
+    </key>
+    <key name="panel-icon" type="s">
+      <default>''</default>
+      <summary>Panel icon</summary>
+      <description>Path to an image to use as the top bar icon. Empty uses the built-in icon.</description>
+    </key>
+    <key name="accounts" type="a(sss)">
+      <default>[('', '~/.claude', 'pro')]</default>
+      <summary>Accounts</summary>
+      <description>Claude Code config folders to track, as (display name, folder, plan) triples. Plan is one of 'pro', 'max', 'ultra', 'team-standard', 'team-premium'. An empty display name falls back to the folder name.</description>
+    </key>
+  </schema>
+</schemalist>
