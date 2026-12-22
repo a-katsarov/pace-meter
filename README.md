@@ -12,7 +12,7 @@ A GNOME Shell extension that shows your Claude Code usage limits in the top pane
 ## Where the data comes from
 
 1. **The Claude Code status line.** After every reply, Claude Code passes your limits to its status line command. Pace Meter adds a small script there that saves them to `~/.cache/pace-meter`. No requests are made.
-2. **Anthropic's server**, only when the status line has nothing fresh, for example when you use Claude Code from an IDE, which does not run the status line. Pace Meter reads the login token Claude Code keeps in `.credentials.json` of the config folder and asks `api.anthropic.com` for your usage, at most once every 15 minutes per account. The token is sent only to `api.anthropic.com`. This is **off by default**: turn on **Ask Anthropic's Server** in the settings if you use Claude Code from an IDE.
+2. **Anthropic's server**, only when the status line has nothing fresh, for example when you use Claude Code from an IDE, which does not run the status line. Pace Meter reads the login token Claude Code keeps in `.credentials.json` of the config folder and asks `api.anthropic.com` for your usage, at most once every 15 minutes per account. The token is sent only to `api.anthropic.com`. This is **off by default**: turn on **Fetch Usage Online** in the settings if you use Claude Code from an IDE.
 
    Anthropic's terms restrict using a subscription login outside Claude Code and automated access to their services. Turning this on is your decision and at your own risk for your account.
 
@@ -63,7 +63,7 @@ gnome-extensions uninstall pace-meter@a-katsarov.github.io
 rm -rf ~/.cache/pace-meter
 ```
 
-Also remove `statusline-tap.sh` from the `statusLine` command in your Claude Code `settings.json`.
+Your Claude Code status line keeps working without the script. To tidy up, remove the part up to `statusline-tap.sh` from `statusLine.command` in `settings.json`.
 
 ## Setup
 
@@ -71,7 +71,16 @@ Open the extension's settings and add each Claude Code config folder you use (`~
 
 That is all. Pace Meter adds its script to the status line of every account by itself: it sets `statusLine` in that folder's `settings.json`. If you already have a status line command, it stays after the script and draws your status line as before. If the extension is removed, the status line keeps working without the script.
 
-Data arrives after the first reply in a Claude Code session started after setup. To manage `settings.json` yourself instead, turn off **Set up automatically** in the settings; they also show the command to use.
+Data arrives after the first reply in a Claude Code session started after setup. If you use Claude Code from an IDE, which does not run the status line, turn on **Fetch Usage Online** in the settings.
+
+To manage `settings.json` yourself instead, turn the automatic setup off:
+
+```bash
+gsettings --schemadir ~/.local/share/gnome-shell/extensions/pace-meter@a-katsarov.github.io/schemas \
+  set org.gnome.shell.extensions.pace-meter setup-status-line false
+```
+
+and put `bash ~/.local/share/gnome-shell/extensions/pace-meter@a-katsarov.github.io/statusline-tap.sh` (followed by your own status line command, if any) in `statusLine.command`.
 
 ## How the numbers are computed
 

@@ -14,6 +14,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 // relative imports so it can be reloaded from Looking Glass.
 const HOME = GLib.get_home_dir();
 const LIVE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'pace-meter', 'live']);
+const STATE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'pace-meter', 'state']);
 
 // The same list is in extension.js (weekly limit relative to Pro).
 const PLANS = [
@@ -55,20 +56,22 @@ function formatDateTime(d) {
     return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// Only for the subtitle in the settings: is status line data arriving.
+// Only for the subtitle in the settings: when the latest data arrived, from the
+// status line (live file) or from the server (state file).
 function describeData(path) {
-    const dir = expandPath(path);
-    const file = Gio.File.new_for_path(
-        GLib.build_filenamev([LIVE_DIR, `${dir.replace(/[^\w.-]+/g, '_')}.json`]));
-    try {
-        const [, contents] = file.load_contents(null);
-        const live = JSON.parse(new TextDecoder('utf-8').decode(contents));
-        return Number.isFinite(live.updatedAt)
-            ? `last data ${formatDateTime(new Date(live.updatedAt))}`
-            : 'no status line data yet';
-    } catch (e) {
-        return 'no status line data yet';
+    const name = `${expandPath(path).replace(/[^\w.-]+/g, '_')}.json`;
+    let latest = 0;
+    for (const dir of [LIVE_DIR, STATE_DIR]) {
+        try {
+            const [, contents] = Gio.File.new_for_path(GLib.build_filenamev([dir, name])).load_contents(null);
+            const updatedAt = JSON.parse(new TextDecoder('utf-8').decode(contents)).updatedAt;
+            if (Number.isFinite(updatedAt))
+                latest = Math.max(latest, updatedAt);
+        } catch (e) {
+            // no file yet
+        }
     }
+    return latest ? `last data ${formatDateTime(new Date(latest))}` : 'no data yet';
 }
 
 function getAccounts(settings) {
@@ -96,7 +99,7 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         const toast = text => window.add_toast(new Adw.Toast({title: text, timeout: 3}));
 
         this._addAccountsGroup(page, settings, window, toast);
-        this._addStatusLineGroup(page, settings, window, toast);
+        this._addOnlineGroup(page, settings);
 
         const generalGroup = new Adw.PreferencesGroup({title: 'General'});
         page.add(generalGroup);
@@ -114,14 +117,6 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         });
         settings.bind('refresh-interval', refreshRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         generalGroup.add(refreshRow);
-
-        const serverRow = new Adw.SwitchRow({
-            title: "Ask Anthropic's Server",
-            subtitle: 'When the status line has no fresh data (e.g. Claude Code in an IDE), use the ' +
-                'Claude Code login on this computer to ask api.anthropic.com, at most every 15 minutes per account',
-        });
-        settings.bind('server-usage', serverRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        generalGroup.add(serverRow);
 
         const displayGroup = new Adw.PreferencesGroup({
             title: 'Panel Display',
@@ -213,45 +208,24 @@ export default class PaceMeterPreferences extends ExtensionPreferences {
         return row;
     }
 
-    // How to hook statusline-tap.sh into Claude Code: the ready command to copy.
-    _addStatusLineGroup(page, settings, window, toast) {
-        const script = GLib.build_filenamev([this.path, 'statusline-tap.sh']);
-        const command = `bash ${normalizePath(script)}`;
-
+    // The one data choice the user makes. The status line needs no setup: the
+    // extension adds its script to settings.json by itself.
+    _addOnlineGroup(page, settings) {
         const group = new Adw.PreferencesGroup({
-            title: 'Status Line',
-            description: 'The quickest source: Claude Code passes the limits to its status line after every reply. ' +
-                'Pace Meter adds its script to statusLine in settings.json of each account by ' +
-                'itself; your own status line command stays after it and works as before. ' +
-                'Claude Code picks this up in new sessions.',
+            title: 'Online Usage',
+            description: 'Pace Meter reads the limits that Claude Code shows in its status line, ' +
+                'with nothing to set up. Claude Code in an IDE does not run the status line: ' +
+                'if that is how you use it, turn on online usage.',
         });
         page.add(group);
 
-        const autoRow = new Adw.SwitchRow({
-            title: 'Set up automatically',
-            subtitle: 'Keep the script in the status line of every account. Turn off to manage settings.json yourself',
+        const row = new Adw.SwitchRow({
+            title: 'Fetch Usage Online',
+            subtitle: 'Uses the Claude Code login on this computer to ask api.anthropic.com, at most ' +
+                "every 15 minutes per account. Anthropic's terms restrict automated use of " +
+                'subscription logins: turn this on at your own risk',
         });
-        settings.bind('setup-status-line', autoRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(autoRow);
-
-        const row = new Adw.ActionRow({
-            title: 'Command for manual setup',
-            subtitle: command,
-            subtitle_selectable: true,
-            use_markup: false,
-        });
-        const copyButton = new Gtk.Button({
-            icon_name: 'edit-copy-symbolic',
-            tooltip_text: 'Copy the settings.json snippet',
-            valign: Gtk.Align.CENTER,
-            css_classes: ['flat'],
-        });
-        copyButton.connect('clicked', () => {
-            const snippet = `"statusLine": {"type": "command", "command": "${command}"}`;
-            window.get_clipboard().set(snippet);
-            toast('Copied the settings.json snippet');
-        });
-        row.add_suffix(copyButton);
+        settings.bind('server-usage', row, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(row);
     }
 

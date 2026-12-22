@@ -712,7 +712,7 @@ class Account {
             else if (this._serverEnabled())
                 updatedText = `No data yet. It arrives after the first reply in a Claude Code session started from now on with ${this._config.path}.`;
             else
-                updatedText = `No data yet. It arrives after the first reply in a Claude Code session started from now on with ${this._config.path}. Using Claude Code from an IDE? Turn on "Ask Anthropic's Server" in Settings.`;
+                updatedText = `No data yet. It arrives after the first reply in a Claude Code session started from now on with ${this._config.path}. Using Claude Code from an IDE? Turn on "Fetch Usage Online" in Settings.`;
         } else if (stale) {
             updatedText = `Last updated ${formatDateTime(new Date(this._updatedAt))}`;
         }

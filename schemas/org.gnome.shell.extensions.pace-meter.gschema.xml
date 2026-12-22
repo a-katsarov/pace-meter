@@ -24,13 +24,13 @@
     </key>
     <key name="server-usage" type="b">
       <default>false</default>
-      <summary>Ask Anthropic's server</summary>
+      <summary>Fetch usage online</summary>
       <description>When the status line has no fresh data (for example when Claude Code runs in an IDE), read the Claude Code login in each config folder and ask api.anthropic.com for the usage, at most every 15 minutes per account.</description>
     </key>
     <key name="setup-status-line" type="b">
       <default>true</default>
       <summary>Set up the Claude Code status line</summary>
-      <description>Add statusline-tap.sh to the statusLine command in settings.json of every tracked Claude Code config folder, keeping your own status line command after it.</description>
+      <description>Add statusline-tap.sh to the statusLine command in settings.json of every tracked Claude Code config folder, keeping your own status line command after it. Not shown in the settings window; turn off with gsettings to manage settings.json yourself.</description>
     </key>
     <key name="accounts" type="a(sss)">
       <default>[('', '~/.claude', 'pro')]</default>
